@@ -1,0 +1,741 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Товары по проектам</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            background: #3498db;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn {
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 16px;
+            padding: 10px 20px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            transition: background 0.3s, transform 0.2s;
+        }
+
+            .nav-btn:hover {
+                background: rgba(255, 255, 255, 0.3);
+                transform: translateY(-2px);
+            }
+
+            .nav-btn.active {
+                background: white;
+                color: #3498db;
+            }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+
+        th {
+            background: #3498db;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        th, td {
+            border-bottom: 1px solid #ddd;
+            padding: 10px;
+        }
+
+        tr:hover {
+            background: #f1f8ff;
+        }
+
+        .project-name {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .invoice-info {
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+
+        .details-btn {
+            background: #2980b9;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+            .details-btn:hover {
+                background: #1f6391;
+            }
+
+        /* Модальное окно */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            width: 480px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+            .modal-content h3 {
+                margin-top: 0;
+            }
+
+            .modal-content label {
+                display: block;
+                margin-top: 10px;
+                font-weight: 500;
+            }
+
+            .modal-content input {
+                width: 100%;
+                padding: 8px;
+                margin-top: 4px;
+                border: 1px solid #ccc;
+                border-radius: 6px;
+                box-sizing: border-box;
+            }
+
+        .two-cols {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            font-weight: 500;
+        }
+
+        .btn-save {
+            background: #27ae60;
+        }
+
+        .btn-delete {
+            background: #e74c3c;
+        }
+
+        .btn-cancel {
+            background: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+        <nav class="navbar">
+            <a href="index.html" class="nav-btn">Анализ фотографии</a>
+            <a href="projects.html" class="nav-btn">Проекты</a>
+            <a href="invoice.html" class="nav-btn">Анализ инвойса</a>
+        </nav>
+
+        <!-- Далее твое содержимое страницы -->
+
+        <div class="container">
+            <h1>Товары по проектам</h1>
+            <p class="subtitle">Все товары из всех инвойсов</p>
+
+            <table id="goodsTable">
+                <thead>
+                    <tr>
+                        <th>Проект</th>
+                        <th>Инвойс (от → к)</th>
+                        <th>Товар</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="goodsBody"></tbody>
+            </table>
+
+            <div id="noData" class="no-data" style="display: none; margin-top: 20px;">
+                Нет данных
+            </div>
+        </div>
+        <!-- Модальное окно для Инвойса -->
+        <div id="invoiceModal" class="modal">
+            <div class="modal-content" style="max-width: 700px;">
+                <h3>Редактирование инвойса</h3>
+                <form id="invoiceForm" onsubmit="return false;">
+                    <label>Номер инвойса</label>
+                    <input type="text" id="invNumber">
+
+                    <label>Название</label>
+                    <input type="text" id="invName">
+
+                    <label>Дата</label>
+                    <input type="date" id="invDate">
+
+                    <div class="two-cols">
+                        <div>
+                            <label>Отправитель</label>
+                            <input type="text" id="invExporter">
+                        </div>
+                        <div>
+                            <label>Получатель</label>
+                            <input type="text" id="invReceiver">
+                        </div>
+                    </div>
+
+                    <label>Страна отправителя</label>
+                    <input type="text" id="invExporterCountry">
+
+                    <label>Страна получателя</label>
+                    <input type="text" id="invReceiverCountry">
+
+                    <div class="two-cols">
+                        <div>
+                            <label>Вес нетто</label>
+                            <input type="number" id="invNetto" step="any">
+                        </div>
+                        <div>
+                            <label>Вес брутто</label>
+                            <input type="number" id="invBrutto" step="any">
+                        </div>
+                    </div>
+
+                    <div class="two-cols">
+                        <div>
+                            <label>Итоговая сумма</label>
+                            <input type="number" id="invTotal" step="any">
+                        </div>
+                        <div>
+                            <label>Оплачено</label>
+                            <input type="number" id="invPaid" step="any">
+                        </div>
+                    </div>
+
+                    <label>Долг</label>
+                    <input type="number" id="invDue" step="any">
+
+                    <div class="modal-buttons">
+                        <button type="button" class="btn btn-save" onclick="saveInvoice()">Сохранить</button>
+                        <button type="button" class="btn btn-delete" onclick="deleteInvoice()">Удалить</button>
+                        <button type="button" class="btn btn-cancel" onclick="closeInvoiceModal()">Отмена</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+
+        <!-- Модальное окно -->
+        <div id="editModal" class="modal">
+            <div class="modal-content">
+                <h3>Редактирование товара</h3>
+                <form id="editForm" onsubmit="return false;">
+                    <label>Наименование</label>
+                    <input type="text" id="editName" />
+
+                    <div class="two-cols">
+                        <div>
+                            <label>Количество</label>
+                            <input type="number" id="editCount" min="0" step="any" />
+                        </div>
+                        <div>
+                            <label>Единицы</label>
+                            <input type="text" id="editUnits" />
+                        </div>
+                    </div>
+
+                    <div class="two-cols">
+                        <div>
+                            <label>Цена за ед.</label>
+                            <input type="number" id="editPrice" min="0" step="any" />
+                        </div>
+                        <div>
+                            <label>Валюта</label>
+                            <input type="text" id="editCurrency" />
+                        </div>
+                    </div>
+
+                    <label>Вес (на ед. или общий — смотрите логику)</label>
+                    <input type="number" id="editWeight" min="0" step="any" />
+
+                    <label>Номер контейнера</label>
+                    <input type="text" id="editContainerNo" />
+
+                    <label>Страна-производитель</label>
+                    <input type="text" id="editManufCountry" />
+
+                    <div class="two-cols">
+                        <div>
+                            <label>Скидка (сумма)</label>
+                            <input type="number" id="editDiscount" min="0" step="any" />
+                        </div>
+                        <div>
+                            <label>Налог (%)</label>
+                            <input type="number" id="editTaxPercent" min="0" step="any" />
+                        </div>
+                    </div>
+
+                    <div class="two-cols">
+                        <div>
+                            <label>Сумма налога</label>
+                            <input type="number" id="editTaxSum" disabled />
+                        </div>
+                        <div>
+                            <label>Итоговая сумма (GoodsTotal)</label>
+                            <input type="number" id="editTotal" disabled />
+                        </div>
+                    </div>
+
+                    <div class="modal-buttons">
+                        <button type="button" class="btn btn-save" onclick="saveEdit()">Сохранить</button>
+                        <button type="button" class="btn btn-delete" onclick="deleteItem()">Удалить</button>
+                        <button type="button" class="btn btn-cancel" onclick="closeModal()">Отмена</button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <script>
+            const links = document.querySelectorAll('.nav-btn');
+            const currentPage = window.location.pathname.split('/').pop();
+
+            links.forEach(link => {
+                if (link.getAttribute('href') === currentPage) {
+                    link.classList.add('active');
+                }
+            });
+            // rawData объявлено и инициализируется после fetch
+            let rawData = [];
+            fetch('/api/projects')
+                .then(r => r.json())
+                .then(data => {
+                    rawData = data || [];
+                    init();
+                })
+                .catch(err => {
+                    console.error('Ошибка при загрузке проектов:', err);
+                    rawData = [];
+                    init();
+                });
+
+            let allGoods = [];
+            const tableBody = document.getElementById('goodsBody');
+            const modal = document.getElementById('editModal');
+            let currentEdit = null;
+
+            // элементы модального окна
+            const elName = document.getElementById('editName');
+            const elCount = document.getElementById('editCount');
+            const elUnits = document.getElementById('editUnits');
+            const elPrice = document.getElementById('editPrice');
+            const elCurrency = document.getElementById('editCurrency');
+            const elTotal = document.getElementById('editTotal');
+            const elWeight = document.getElementById('editWeight');
+            const elContainer = document.getElementById('editContainerNo');
+            const elManuf = document.getElementById('editManufCountry');
+            const elDiscount = document.getElementById('editDiscount');
+            const elTaxPercent = document.getElementById('editTaxPercent');
+            const elTaxSum = document.getElementById('editTaxSum');
+
+            function init() {
+                extractAllGoods();
+                renderTable(allGoods);
+                attachCalcListeners();
+            }
+
+            function extractAllGoods() {
+                allGoods = [];
+                rawData.forEach(project => {
+                    (project.invoices || []).forEach(invoice => {
+                        (invoice.invoiceGoods || []).forEach(good => {
+                            // приводим к прежнему виду полей (camelCase), используем свойства новых моделей
+                            const goodsCount = parseFloat(good.goodsCount || 0);
+                            const goodsPrice = parseFloat(good.goodsPrice || 0);
+                            const goodsTotal = (good.goodsTotal !== undefined && good.goodsTotal !== null)
+                                ? parseFloat(good.goodsTotal)
+                                : (goodsCount * goodsPrice - (parseFloat(good.goodsDiscount || 0)) + (parseFloat(good.goodsTaxSum || 0) || 0));
+
+                            allGoods.push({
+                                projectId: project.id,
+                                projectName: project.projectName,
+                                invoiceExporter: invoice.invoiceExporter,
+                                invoiceReceiver: invoice.invoiceReceiver,
+                                goodId: good.id,
+                                goodName: good.goodName,
+                                goodsCount: goodsCount,
+                                goodsUnits: good.goodsUnits || '',
+                                goodsPrice: goodsPrice,
+                                goodsTotal: goodsTotal,
+                                currency: good.currency || '',
+                                goodsWeight: parseFloat(good.goodsWeight || 0),
+                                goodsContainerNo: good.goodsContainerNo || '',
+                                goodsManufacterCountry: good.goodsManufacterCountry || '',
+                                goodsDiscount: parseFloat(good.goodsDiscount || 0),
+                                goodsTaxPercent: parseFloat(good.goodsTaxPercent || 0),
+                                goodsTaxSum: parseFloat(good.goodsTaxSum || 0),
+                                goodsTaxDiscount: parseFloat(good.goodsTaxDiscount || 0)
+                            });
+                        });
+                    });
+                });
+            }
+
+            const invoiceModal = document.getElementById('invoiceModal');
+            let currentInvoice = null;
+
+            const invNumber = document.getElementById('invNumber');
+            const invName = document.getElementById('invName');
+            const invDate = document.getElementById('invDate');
+            const invExporter = document.getElementById('invExporter');
+            const invReceiver = document.getElementById('invReceiver');
+            const invExporterCountry = document.getElementById('invExporterCountry');
+            const invReceiverCountry = document.getElementById('invReceiverCountry');
+            const invNetto = document.getElementById('invNetto');
+            const invBrutto = document.getElementById('invBrutto');
+            const invTotal = document.getElementById('invTotal');
+            const invPaid = document.getElementById('invPaid');
+            const invDue = document.getElementById('invDue');
+
+            async function openInvoiceModal(projectId, exporter, receiver) {
+                try {
+                    // находим инвойс по экспортёру и получателю
+                    const project = rawData.find(p => p.id === projectId);
+                    if (!project) return alert("Проект не найден");
+
+                    const invoice = (project.invoices || []).find(inv =>
+                        inv.invoiceExporter === exporter && inv.invoiceReceiver === receiver
+                    );
+
+                    if (!invoice) return alert("Инвойс не найден");
+
+                    const response = await fetch(`/api/get-invoice?id=${invoice.id}`);
+                    if (!response.ok) throw new Error(await response.text());
+                    currentInvoice = await response.json();
+
+                    invNumber.value = currentInvoice.invoiceNumber || '';
+                    invName.value = currentInvoice.invoiceName || '';
+                    invDate.value = currentInvoice.invoiceDate ? currentInvoice.invoiceDate.split('T')[0] : '';
+                    invExporter.value = currentInvoice.invoiceExporter || '';
+                    invReceiver.value = currentInvoice.invoiceReceiver || '';
+                    invExporterCountry.value = currentInvoice.invoiceExporterCountry || '';
+                    invReceiverCountry.value = currentInvoice.invoiceReceiverCountry || '';
+                    invNetto.value = currentInvoice.totalWeightNetto || 0;
+                    invBrutto.value = currentInvoice.totalWeightBrutto || 0;
+                    invTotal.value = currentInvoice.invoiceTotalSum || 0;
+                    invPaid.value = currentInvoice.invoicePaid || 0;
+                    invDue.value = currentInvoice.invoiceDue || 0;
+
+                    invoiceModal.style.display = 'flex';
+                } catch (err) {
+                    alert("Ошибка загрузки инвойса: " + err.message);
+                }
+            }
+
+            function closeInvoiceModal() {
+                invoiceModal.style.display = 'none';
+                currentInvoice = null;
+            }
+
+            async function saveInvoice() {
+                if (!currentInvoice) return;
+
+                const patch = [
+                    { op: "replace", path: "/InvoiceNumber", value: invNumber.value },
+                    { op: "replace", path: "/InvoiceName", value: invName.value },
+                    { op: "replace", path: "/InvoiceDate", value: invDate.value },
+                    { op: "replace", path: "/InvoiceExporter", value: invExporter.value },
+                    { op: "replace", path: "/InvoiceReceiver", value: invReceiver.value },
+                    { op: "replace", path: "/InvoiceExporterCountry", value: invExporterCountry.value },
+                    { op: "replace", path: "/InvoiceReceiverCountry", value: invReceiverCountry.value },
+                    { op: "replace", path: "/TotalWeightNetto", value: parseFloat(invNetto.value) || 0 },
+                    { op: "replace", path: "/TotalWeightBrutto", value: parseFloat(invBrutto.value) || 0 },
+                    { op: "replace", path: "/InvoiceTotalSum", value: parseFloat(invTotal.value) || 0 },
+                    { op: "replace", path: "/InvoicePaid", value: parseFloat(invPaid.value) || 0 },
+                    { op: "replace", path: "/InvoiceDue", value: parseFloat(invDue.value) || 0 }
+                ];
+
+                try {
+                    const res = await fetch(`/api/patch-invoice?id=${currentInvoice.id}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json-patch+json' },
+                        body: JSON.stringify(patch)
+                    });
+
+                    if (!res.ok) throw new Error(await res.text());
+                    closeInvoiceModal();
+                    alert("Инвойс обновлён ✅");
+                } catch (err) {
+                    alert("Ошибка сохранения: " + err.message);
+                }
+            }
+
+            async function deleteInvoice() {
+                if (!currentInvoice) return;
+                if (!confirm("Удалить этот инвойс?")) return;
+
+                try {
+                    const res = await fetch(`/api/delete-invoice?id=${currentInvoice.id}`, { method: 'DELETE' });
+                    if (!res.ok) throw new Error(await res.text());
+                    closeInvoiceModal();
+                    alert("Инвойс удалён 🗑️");
+                    location.reload();
+                } catch (err) {
+                    alert("Ошибка удаления: " + err.message);
+                }
+            }
+
+
+            function renderTable(goods) {
+                tableBody.innerHTML = '';
+                if (!goods || goods.length === 0) {
+                    document.getElementById('noData').style.display = 'block';
+                    return;
+                }
+                document.getElementById('noData').style.display = 'none';
+
+                goods.forEach(g => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="project-name">${escapeHtml(g.projectName)}</td>
+                        <td class="invoice-info">${escapeHtml(g.invoiceExporter)} → ${escapeHtml(g.invoiceReceiver)}</td>
+                        <td>${escapeHtml(g.goodName)}</td>
+                        <td style="white-space: nowrap;">
+                            <button class="details-btn" onclick='openModal(${g.goodId})'>Товар</button>
+                            <button class="details-btn" style="background:#16a085;" onclick='openInvoiceModal(${g.projectId}, "${g.invoiceExporter}", "${g.invoiceReceiver}")'>Инвойс</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+
+
+
+            function openModal(id) {
+                currentEdit = allGoods.find(g => g.goodId === id);
+                if (!currentEdit) return;
+
+                elName.value = currentEdit.goodName;
+                elCount.value = isFinite(currentEdit.goodsCount) ? currentEdit.goodsCount : '';
+                elUnits.value = currentEdit.goodsUnits || '';
+                elPrice.value = isFinite(currentEdit.goodsPrice) ? currentEdit.goodsPrice : '';
+                elCurrency.value = currentEdit.currency || '';
+                elTotal.value = isFinite(currentEdit.goodsTotal) ? currentEdit.goodsTotal : '';
+                elWeight.value = isFinite(currentEdit.goodsWeight) ? currentEdit.goodsWeight : '';
+                elContainer.value = currentEdit.goodsContainerNo || '';
+                elManuf.value = currentEdit.goodsManufacterCountry || '';
+                elDiscount.value = isFinite(currentEdit.goodsDiscount) ? currentEdit.goodsDiscount : 0;
+                elTaxPercent.value = isFinite(currentEdit.goodsTaxPercent) ? currentEdit.goodsTaxPercent : 0;
+                elTaxSum.value = isFinite(currentEdit.goodsTaxSum) ? currentEdit.goodsTaxSum : 0;
+
+                modal.style.display = 'flex';
+            }
+
+
+            function closeModal() {
+                modal.style.display = 'none';
+                currentEdit = null;
+            }
+
+            function attachCalcListeners() {
+                // пересчёт налоговой суммы и итоговой суммы при изменениях
+                [elCount, elPrice, elTaxPercent, elDiscount].forEach(el => {
+                    el.addEventListener('input', recalcTotals);
+                });
+            }
+
+            function recalcTotals() {
+                const count = parseFloat(elCount.value) || 0;
+                const price = parseFloat(elPrice.value) || 0;
+                const discount = parseFloat(elDiscount.value) || 0;
+                const taxPercent = parseFloat(elTaxPercent.value) || 0;
+
+                // Сумма без налогов и без скидки
+                const base = count * price;
+
+                // сумма налога (в абсолютном выражении) — считаем как процент от base
+                const taxSum = +(base * (taxPercent / 100));
+
+                // итог = base - discount + taxSum
+                const total = +(base - discount + taxSum);
+
+                elTaxSum.value = isFinite(taxSum) ? taxSum.toFixed(2) : '';
+                elTotal.value = isFinite(total) ? total.toFixed(2) : '';
+            }
+
+            async function saveEdit() {
+                if (!currentEdit) return;
+
+                const goodsName = elName.value || '';
+                const goodsCount = parseFloat(elCount.value) || 0;
+                const goodsPrice = parseFloat(elPrice.value) || 0;
+                const currency = elCurrency.value || '';
+                const goodsUnits = elUnits.value || '';
+                const goodsTotal = parseFloat(elTotal.value) || (goodsCount * goodsPrice);
+                const goodsWeight = parseFloat(elWeight.value) || 0;
+                const goodsContainerNo = elContainer.value || '';
+                const goodsManufacterCountry = elManuf.value || '';
+                const goodsDiscount = parseFloat(elDiscount.value) || 0;
+                const goodsTaxPercent = parseFloat(elTaxPercent.value) || 0;
+                const goodsTaxSum = parseFloat(elTaxSum.value) || 0;
+
+                // Формируем JSON Patch массив — заменяем все поля модалки
+                const patchDoc = [
+                    { op: "replace", path: "/GoodName", value: goodsName },
+                    { op: "replace", path: "/GoodsCount", value: goodsCount },
+                    { op: "replace", path: "/GoodsUnits", value: goodsUnits },
+                    { op: "replace", path: "/GoodsPrice", value: goodsPrice },
+                    { op: "replace", path: "/GoodsTotal", value: goodsTotal },
+                    { op: "replace", path: "/GoodsWeight", value: goodsWeight },
+                    { op: "replace", path: "/GoodsContainerNo", value: goodsContainerNo },
+                    { op: "replace", path: "/GoodsManufacterCountry", value: goodsManufacterCountry },
+                    { op: "replace", path: "/Currency", value: currency },
+                    { op: "replace", path: "/GoodsDiscount", value: goodsDiscount },
+                    { op: "replace", path: "/GoodsTaxPercent", value: goodsTaxPercent },
+                    { op: "replace", path: "/GoodsTaxSum", value: goodsTaxSum },
+                    // Если у вас есть goodsTaxDiscount — можно добавить аналогично
+                ];
+
+                try {
+                    const response = await fetch(`/api/patch-invoicegood?id=${currentEdit.goodId}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json-patch+json' },
+                        body: JSON.stringify(patchDoc)
+                    });
+
+                    if (!response.ok) {
+                        const text = await response.text();
+                        throw new Error(text || "Ошибка при обновлении");
+                    }
+
+                    // Обновляем локальную копию
+                    currentEdit.goodName = goodsName;
+                    currentEdit.goodsCount = goodsCount;
+                    currentEdit.goodsUnits = goodsUnits;
+                    currentEdit.goodsPrice = goodsPrice;
+                    currentEdit.goodsTotal = goodsTotal;
+                    currentEdit.currency = currency;
+                    currentEdit.goodsWeight = goodsWeight;
+                    currentEdit.goodsContainerNo = goodsContainerNo;
+                    currentEdit.goodsManufacterCountry = goodsManufacterCountry;
+                    currentEdit.goodsDiscount = goodsDiscount;
+                    currentEdit.goodsTaxPercent = goodsTaxPercent;
+                    currentEdit.goodsTaxSum = goodsTaxSum;
+
+                    renderTable(allGoods);
+                    closeModal();
+                    alert("Изменения сохранены ✅");
+                } catch (err) {
+                    console.error(err);
+                    alert("Ошибка: " + (err.message || err));
+                }
+            }
+
+            async function deleteItem() {
+                if (!currentEdit) return;
+
+                if (!confirm("Удалить этот товар?")) return;
+
+                try {
+                    const response = await fetch(`/api/delete-invoicegood?id=${currentEdit.goodId}`, { method: 'DELETE' });
+                    if (!response.ok) {
+                        const text = await response.text();
+                        throw new Error(text || "Ошибка при удалении");
+                    }
+
+                    allGoods = allGoods.filter(g => g.goodId !== currentEdit.goodId);
+                    renderTable(allGoods);
+                    closeModal();
+                    alert("Товар удалён 🗑️");
+                } catch (err) {
+                    console.error(err);
+                    alert("Ошибка: " + (err.message || err));
+                }
+            }
+
+            window.onclick = e => {
+                if (e.target === modal) closeModal();
+            }
+            window.onclick = e => {
+                if (e.target === modal) closeModal();
+                if (e.target === invoiceModal) closeInvoiceModal();
+            };
+
+
+            window.onload = () => {
+                // init будет вызван после fetch; оставляем сюда пустую заглушку
+            };
+
+            // helper: экранирование простое для вывода в таблицу
+            function escapeHtml(text) {
+                if (text === null || text === undefined) return '';
+                return String(text)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+        </script>
+
+    </body>
+</html>

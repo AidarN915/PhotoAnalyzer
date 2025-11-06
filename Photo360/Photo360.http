@@ -1,0 +1,6 @@
+@Photo360_HostAddress = http://localhost:5034
+
+GET {{Photo360_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
